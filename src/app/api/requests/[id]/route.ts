@@ -1,0 +1,1 @@
+import {NextResponse} from "next/server";import {getRequest} from "@/lib/queries";export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){const {id}=await params;const row=await getRequest(id);return row?NextResponse.json({request:row}):NextResponse.json({error:"Запрос не найден"},{status:404})}

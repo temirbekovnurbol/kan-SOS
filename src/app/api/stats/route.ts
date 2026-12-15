@@ -1,0 +1,1 @@
+import {NextResponse} from "next/server";import {getStats} from "@/lib/queries";export async function GET(){const stats=await getStats();return stats?NextResponse.json({stats}):NextResponse.json({error:"Статистика пока недоступна"},{status:503})}
