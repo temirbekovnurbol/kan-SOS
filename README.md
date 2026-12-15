@@ -16,7 +16,13 @@ This project is connected to [temirbekovnurbol/kan-SOS](https://github.com/temir
 
 ## Telegram webhook
 
-Create a bot with BotFather, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME`, deploy the site over HTTPS, and set `NEXT_PUBLIC_SITE_URL`, `TELEGRAM_WEBHOOK_SECRET`. Run `npm run set:webhook` to register `/api/telegram`. The webhook endpoint currently validates the secret and safely accepts updates, but donor registration, phone verification, notifications, responses, closure, and `/delete` are **not implemented** yet. Do not use this as a live donor alert bot.
+Create a bot with BotFather, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME`, deploy the site over HTTPS, set `NEXT_PUBLIC_SITE_URL`, `TELEGRAM_WEBHOOK_SECRET`, and run `npm run set:webhook` to register `/api/telegram`. The bot supports self-contact sharing, city selection, consent, clinic verification codes, `/myid`, and donor deletion. Urgent request confirmation, donor notification broadcasts, and response/closure flows are still not implemented.
+
+## Clinic confirmation
+
+Apply `supabase/migrations/002_clinic_verification.sql` after the initial migration. Set `PHONE_HASH_SALT` and `CLINIC_SESSION_SECRET` (both should be long random secrets); set the Telegram bot username and token. In BotFather, register `kan-sos.vercel.app` as a Login Widget domain. The project administrator signs in at `/admin`, adds each participating clinic, then adds the Telegram IDs of its authorized staff. Staff can obtain their numeric ID from the bot with `/myid`.
+
+At a participating clinic, the donor requests a one-time code from the bot. An allowlisted staff member signs in at `/clinic` with Telegram and submits the code plus the group and Rh read from the clinic's own record. Codes expire after 30 minutes, can be used once, and attempts are rate limited. The database records clinic, staff ID, time and verified group/Rh. Until staff confirms, the donor remains ineligible for matching. The donor's phone number is not stored; only a keyed hash is kept. The current deployment still needs the migration and environment variables applied before this flow works.
 
 ## Vercel
 
