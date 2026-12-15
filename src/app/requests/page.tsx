@@ -1,3 +1,29 @@
-import Link from "next/link";import {getRequests} from "@/lib/queries";import {RequestCard} from "@/components/request-card";import {CITIES,BLOOD_GROUPS,GROUP_LABEL} from "@/lib/constants";import ru from "@/messages/ru.json";
-export const dynamic="force-dynamic";
-export default async function Requests({searchParams}:{searchParams:Promise<{city?:string;group?:string;rh?:string;order?:string}>}){const f=await searchParams;const rows=await getRequests({city:CITIES.find(x=>x===f.city),group:BLOOD_GROUPS.find(x=>x===f.group),rh:f.rh==="+"||f.rh==="-"?f.rh:undefined,order:f.order});return <div className="wrap section"><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><h1>{ru.allRequests}</h1><Link className="btn" href="/requests/new">{ru.create}</Link></div><form className="card grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",margin:"18px 0"}}><label className="field">{ru.city}<select name="city" defaultValue={f.city||""}><option value="">Все города</option>{CITIES.map(x=><option key={x}>{x}</option>)}</select></label><label className="field">{ru.blood}<select name="group" defaultValue={f.group||""}><option value="">Все группы</option>{BLOOD_GROUPS.map(x=><option key={x} value={x}>{GROUP_LABEL[x]}</option>)}</select></label><label className="field">{ru.rh}<select name="rh" defaultValue={f.rh||""}><option value="">Любой</option><option value="+">Положительный (+)</option><option value="-">Отрицательный (−)</option></select></label><label className="field">Сортировка<select name="order" defaultValue={f.order||"newest"}><option value="newest">Сначала новые</option><option value="urgent">Скорее срок</option></select></label><button className="btn" type="submit">Показать</button></form>{rows.length?<div className="grid">{rows.map(x=><RequestCard key={x.id} item={x}/>)}</div>:<div className="card"><p>{ru.empty}</p><p className="muted">Если база ещё не подключена, запросы появятся после настройки Supabase.</p></div>}</div>}
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { getRequests } from "@/lib/queries";
+import { RequestCard } from "@/components/request-card";
+import { CITIES, BLOOD_GROUPS, GROUP_LABEL } from "@/lib/constants";
+import ru from "@/messages/ru.json";
+import ky from "@/messages/ky.json";
+
+export const dynamic = "force-dynamic";
+export default async function Requests({ searchParams }: { searchParams: Promise<{ city?: string; group?: string; rh?: string; order?: string }> }) {
+  const f = await searchParams;
+  const lang = (await cookies()).get("lang")?.value === "ky" ? "ky" : "ru";
+  const t = lang === "ky" ? ky : ru;
+  const rows = await getRequests({ city: CITIES.find(x => x === f.city), group: BLOOD_GROUPS.find(x => x === f.group), rh: f.rh === "+" || f.rh === "-" ? f.rh : undefined, order: f.order });
+  const hasFilters = Boolean(f.city || f.group || f.rh || (f.order && f.order !== "newest"));
+  return <div className="wrap page">
+    <div className="section-head"><div><span className="eyebrow">{lang === "ky" ? "Жарыяланган өтүнүчтөр" : "Опубликованные обращения"}</span><h1 style={{ fontSize: "clamp(2rem, 4vw, 2.7rem)" }}>{t.allRequests}</h1><p className="muted">{lang === "ky" ? "Өтүнүчтөр шаар, кан тобу жана керектүү мөөнөт боюнча көрсөтүлөт." : "Подберите запрос по городу, группе крови и сроку."}</p></div><Link className="btn" href="/requests/new">{t.create}</Link></div>
+    <form className="card grid filter-grid" action="/requests">
+      <label className="field">{t.city}<select name="city" defaultValue={f.city || ""}><option value="">{lang === "ky" ? "Бардык шаарлар" : "Все города"}</option>{CITIES.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label className="field">{t.blood}<select name="group" defaultValue={f.group || ""}><option value="">{lang === "ky" ? "Бардык топтор" : "Все группы"}</option>{BLOOD_GROUPS.map(x => <option key={x} value={x}>{GROUP_LABEL[x]}</option>)}</select></label>
+      <label className="field">{t.rh}<select name="rh" defaultValue={f.rh || ""}><option value="">{lang === "ky" ? "Баары" : "Любой"}</option><option value="+">+ {lang === "ky" ? "оң" : "положительный"}</option><option value="-">− {lang === "ky" ? "терс" : "отрицательный"}</option></select></label>
+      <label className="field">{lang === "ky" ? "Ирети" : "Сортировка"}<select name="order" defaultValue={f.order || "newest"}><option value="newest">{lang === "ky" ? "Жаңылары" : "Сначала новые"}</option><option value="urgent">{lang === "ky" ? "Мөөнөтү жакын" : "Сначала ближайший срок"}</option></select></label>
+      <div className="filter-actions form-wide"><button className="btn" type="submit">{lang === "ky" ? "Көрсөтүү" : "Применить фильтры"}</button>{hasFilters && <Link className="btn btn-secondary" href="/requests">{lang === "ky" ? "Тазалоо" : "Сбросить"}</Link>}</div>
+    </form>
+    <section className="section" aria-live="polite">
+      {rows.length ? <><p className="muted">{lang === "ky" ? `Табылды: ${rows.length}` : `Запросов: ${rows.length}`}</p><div className="request-list">{rows.map(x => <RequestCard key={x.id} item={x}/>)}</div></> : <div className="empty-state"><h2>{hasFilters ? (lang === "ky" ? "Бул шарттарга ылайык өтүнүч жок" : "По этим условиям запросов нет") : t.empty}</h2><p>{lang === "ky" ? "Фильтрлерди өзгөртүңүз же кийинчерээк кайра караңыз." : "Измените фильтры или вернитесь позже."}</p>{hasFilters && <Link className="btn btn-secondary" href="/requests">{lang === "ky" ? "Бардык өтүнүчтөр" : "Показать все запросы"}</Link>}</div>}
+    </section>
+  </div>;
+}

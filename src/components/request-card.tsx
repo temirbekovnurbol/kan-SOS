@@ -1,2 +1,13 @@
-import Link from "next/link";import {bloodLabel} from "@/lib/constants";import type {RequestItem} from "@/lib/queries";
-export function RequestCard({item}:{item:RequestItem}){return <article className="card"><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong style={{color:"var(--red)"}}>{bloodLabel(item.blood_group,item.rh)}</strong><span className="muted">{item.city}</span></div><p style={{margin:"12px 0 6px"}}><strong>{item.hospital}</strong></p><p className="muted" style={{margin:"4px 0"}}>Нужно доз: {item.doses} · До {new Date(item.needed_until).toLocaleString("ru-RU")}</p>{item.is_demo&&<span className="pill">Демо-данные</span>}<p><Link href={`/requests/${item.id}`}>Открыть запрос →</Link></p></article>}
+import Link from "next/link";
+import { bloodLabel } from "@/lib/constants";
+import type { RequestItem } from "@/lib/queries";
+
+export function RequestCard({ item }: { item: RequestItem }) {
+  const deadline = new Date(item.needed_until);
+  const urgent = deadline.getTime() - Date.now() < 24 * 60 * 60 * 1000;
+  return <article className="card request-card">
+    <div className="blood-type">{bloodLabel(item.blood_group, item.rh)}</div>
+    <div><h3>{item.city} · {item.hospital}</h3><p className="request-meta">{item.doses} доз · нужно до {deadline.toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" })}</p>{urgent && <span className="pill pill-live" style={{ marginTop: 7 }}>Срок — менее суток</span>}</div>
+    <Link className="btn btn-secondary" href={`/requests/${item.id}`}>Подробнее</Link>
+  </article>;
+}

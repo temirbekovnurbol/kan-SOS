@@ -9,14 +9,20 @@ This project is connected to [temirbekovnurbol/kan-SOS](https://github.com/temir
 ## Local setup
 
 1. Install Node.js 20+ and run `npm install`.
-2. Copy `.env.example` to `.env.local` and fill in server-only Supabase and Telegram settings. Never expose `SUPABASE_SERVICE_ROLE_KEY`, bot token or admin secret in client variables.
+2. Copy `.env.example` to `.env.local` and fill in server-only Supabase and Telegram settings. Prefer `SUPABASE_SECRET_KEY` for the server connection; `SUPABASE_SERVICE_ROLE_KEY` remains supported as a legacy fallback. Never expose either key, the bot token or admin secret in client variables.
 3. In Supabase SQL editor, run `supabase/migrations/001_init.sql`.
 4. Start with `npm run dev`. Missing Supabase credentials produce empty states; submissions require the database.
 5. Set `OFFICIAL_RULES_URL` to an official blood service page before launch.
 
-## Telegram webhook
+## Telegram bot
 
-Create a bot with BotFather, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME`, deploy the site over HTTPS, set `NEXT_PUBLIC_SITE_URL`, `TELEGRAM_WEBHOOK_SECRET`, and run `npm run set:webhook` to register `/api/telegram`. The bot supports self-contact sharing, city selection, consent, clinic verification codes, `/myid`, and donor deletion. Urgent request confirmation, donor notification broadcasts, and response/closure flows are still not implemented.
+Create the bot with BotFather and set these server-side variables in `.env.local` and Vercel: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), `TELEGRAM_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL` (the deployed HTTPS origin), `SUPABASE_URL`, a server-only Supabase key, and `PHONE_HASH_SALT`. `TELEGRAM_WEBHOOK_SECRET` must contain only letters, numbers, `_` or `-`; use a long random value. Never add the bot token or Supabase server key to a `NEXT_PUBLIC_` variable or commit them.
+
+Deploy the site with those variables, then run `npm run set:webhook` from a machine whose `.env.local` contains the bot settings. The script verifies the configured username against the token, registers `/api/telegram` with Telegram using the webhook secret, sets bot commands, and checks the resulting webhook URL. The webhook requires HTTPS.
+
+The working flow is: a requester submits a request, opens the bot deep link and confirms their Telegram account; a moderator publishes the verified request; the bot notifies registered, clinic-verified donors with an exact blood-group, Rh and city match who consented to notifications; a donor confirms their response in the bot; the requester receives a button to open the donor's Telegram chat. Request owners can close their active request from the bot. Donors can register, request a one-time clinic code, view their Telegram ID with `/myid`, and delete their profile with `/delete`.
+
+`/start` opens the bot menu. The bot must be deployed before setting the webhook; otherwise Telegram will retry updates against a version that may not understand the new request and response flows.
 
 ## Clinic confirmation
 

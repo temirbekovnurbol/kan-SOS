@@ -34,13 +34,15 @@ create index if not exists donors_notify_filter_idx on public.donors(city,blood_
 create index if not exists responses_request_idx on public.responses(request_id);
 create index if not exists requests_phone_hash_idx on public.requests(phone_hash,created_at);
 
-create or replace function public.bump_response_count() returns trigger language plpgsql security definer set search_path=public as $$
+create or replace function public.bump_response_count() returns trigger language plpgsql security invoker set search_path=public as $$
 begin
   update public.requests set responses_count=responses_count+1 where id=new.request_id;
   return new;
 end $$;
 drop trigger if exists responses_count_after_insert on public.responses;
 create trigger responses_count_after_insert after insert on public.responses for each row execute function public.bump_response_count();
+revoke all on function public.bump_response_count() from public, anon, authenticated;
+grant execute on function public.bump_response_count() to service_role;
 
 alter table public.donors enable row level security;
 alter table public.requests enable row level security;
