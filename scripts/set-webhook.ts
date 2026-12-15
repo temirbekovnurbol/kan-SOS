@@ -23,8 +23,10 @@ async function callTelegram(method: string, payload: Record<string, unknown>) {
 }
 
 async function main() {
+  const username = configuredUsername;
+  if (!username) throw new Error("TELEGRAM_BOT_USERNAME is required.");
   const bot = await callTelegram("getMe", {});
-  if (bot?.username?.toLowerCase() !== configuredUsername.toLowerCase()) {
+  if (bot?.username?.toLowerCase() !== username.toLowerCase()) {
     throw new Error("TELEGRAM_BOT_USERNAME does not match the bot identified by TELEGRAM_BOT_TOKEN.");
   }
   const webhookUrl = `${siteUrl}/api/telegram`;
