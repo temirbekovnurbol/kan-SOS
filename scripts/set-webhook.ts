@@ -22,23 +22,30 @@ async function callTelegram(method: string, payload: Record<string, unknown>) {
   return body.result;
 }
 
-const bot = await callTelegram("getMe", {});
-if (bot?.username?.toLowerCase() !== configuredUsername.toLowerCase()) {
-  throw new Error("TELEGRAM_BOT_USERNAME does not match the bot identified by TELEGRAM_BOT_TOKEN.");
+async function main() {
+  const bot = await callTelegram("getMe", {});
+  if (bot?.username?.toLowerCase() !== configuredUsername.toLowerCase()) {
+    throw new Error("TELEGRAM_BOT_USERNAME does not match the bot identified by TELEGRAM_BOT_TOKEN.");
+  }
+  const webhookUrl = `${siteUrl}/api/telegram`;
+  await callTelegram("setWebhook", {
+    url: webhookUrl,
+    secret_token: secret,
+    allowed_updates: ["message", "callback_query"],
+    drop_pending_updates: false,
+  });
+  await callTelegram("setMyCommands", { commands: [
+    { command: "start", description: "Начать работу или регистрацию" },
+    { command: "help", description: "Как пользоваться ботом" },
+    { command: "delete", description: "Удалить профиль донора" },
+    { command: "myid", description: "Показать Telegram ID для клиники" },
+  ] });
+  const info = await callTelegram("getWebhookInfo", {});
+  if (info?.url !== webhookUrl) throw new Error("Telegram did not confirm the expected webhook URL.");
+  console.log(`Webhook configured for @${bot.username}.`);
 }
-const webhookUrl = `${siteUrl}/api/telegram`;
-await callTelegram("setWebhook", {
-  url: webhookUrl,
-  secret_token: secret,
-  allowed_updates: ["message", "callback_query"],
-  drop_pending_updates: false,
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
 });
-await callTelegram("setMyCommands", { commands: [
-  { command: "start", description: "Начать работу или регистрацию" },
-  { command: "help", description: "Как пользоваться ботом" },
-  { command: "delete", description: "Удалить профиль донора" },
-  { command: "myid", description: "Показать Telegram ID для клиники" },
-] });
-const info = await callTelegram("getWebhookInfo", {});
-if (info?.url !== webhookUrl) throw new Error("Telegram did not confirm the expected webhook URL.");
-console.log(`Webhook configured for @${bot.username}.`);
