@@ -177,7 +177,14 @@ h3 { font-size: 1.08rem; line-height: 1.3; letter-spacing: -.02em; }
 .prose h2 { margin-top: 28px; }
 .prose h2:first-child { margin-top: 0; }
 .prose p:last-child { margin-bottom: 0; }
-.prose li { margin: 7px 0; }
+.prose > p { max-width: 68ch; line-height: 1.7; }
+.prose .card { padding: 26px 30px; }
+.prose .card h2 { margin: 0 0 14px; }
+.prose .card p { margin: 0; line-height: 1.7; }
+.prose .card p + p { margin-top: 14px; }
+.prose ol, .prose ul { display: grid; gap: 12px; margin: 0 0 20px; padding-left: 1.4em; }
+.prose li { margin: 0; padding-left: 3px; line-height: 1.65; }
+.prose .card ul + p { margin-top: 16px; }
 code { padding: 2px 6px; border-radius: 6px; background: var(--surface-soft); color: var(--night); }
 
 @media (max-width: 1120px) {
@@ -276,6 +283,7 @@ code { padding: 2px 6px; border-radius: 6px; background: var(--surface-soft); co
   .footer-links a { padding: 0 10px; font-size: .77rem; }
   .footer-slogan { font-size: .8rem; }
   .section { padding: 28px 0; }
+  .prose .card { padding: 20px 18px; }
   .request-card { grid-template-columns: 68px minmax(0, 1fr); gap: 10px; align-items: start; padding: 15px; }
   .blood-type { min-width: 68px; min-height: 62px; border-radius: 12px; font-size: 1rem; }
   .request-card > .btn { grid-column: 1 / -1; width: 100%; }
