@@ -2,6 +2,10 @@
 
 Next.js App Router MVP for a blood donor notification platform. The app supplements the national blood service; it does not make medical decisions. Public pages only expose request fields and an aggregate statistics view.
 
+## GitHub and automatic deploys
+
+This project is connected to [temirbekovnurbol/kan-SOS](https://github.com/temirbekovnurbol/kan-SOS) in Vercel. Pushes to `main` deploy to production; pushes to other branches create preview deployments. Configure the required production environment variables in Vercel before using database or Telegram features.
+
 ## Local setup
 
 1. Install Node.js 20+ and run `npm install`.
