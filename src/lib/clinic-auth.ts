@@ -55,7 +55,7 @@ export async function getClinicSession(): Promise<ClinicSession | null> {
   const session = parseClinicSession(jar.get(COOKIE)?.value);
   if (!session) return null;
   try {
-    const { data, error } = await db().from("clinic_staff").select("id,clinic_id,is_active,clinics!inner(is_active)").eq("id", session.staffId).eq("clinic_id", session.clinicId).eq("telegram_id", session.telegramId).eq("is_active", true).eq("clinics.is_active", true).maybeSingle();
+    const { data, error } = await db().from("clinic_staff").select("id,clinic_id,is_active,clinics!inner(is_active,is_demo)").eq("id", session.staffId).eq("clinic_id", session.clinicId).eq("telegram_id", session.telegramId).eq("is_active", true).eq("clinics.is_active", true).eq("clinics.is_demo", false).maybeSingle();
     return error || !data ? null : session;
   } catch { return null; }
 }

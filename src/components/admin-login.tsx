@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 interface ModerationRequest {
   id: string; city: string; blood_group: string; rh: string; hospital: string; doses: number;
-  needed_until: string; status: "pending_verification" | "active" | "hidden"; verified_at: string | null;
+  needed_until: string; status: "pending_verification" | "pending_clinic_confirmation" | "pending_moderation" | "active" | "hidden" | "rejected" | "expired"; verified_at: string | null;
+  clinic_confirmed_at: string | null; clinic_id: string | null; requester_type: "representative" | "clinic"; clinics: {name:string}|null;
   report_count: number; created_at: string;
 }
 
@@ -64,16 +65,19 @@ export function AdminPanel() {
   }
 
   return <section className="grid" aria-labelledby="moderation-list-title">
-    <div className="section-head"><div><h2 id="moderation-list-title">Запросы</h2><p className="muted">Публикуйте только после подтверждения контакта автором.</p></div><button className="btn btn-secondary" type="button" onClick={() => void load()} disabled={!ready}>Обновить</button></div>
+    <div className="section-head"><div><h2 id="moderation-list-title">Запросы</h2><p className="muted">Публикуйте только после подтверждения контакта и клиники.</p></div><button className="btn btn-secondary" type="button" onClick={() => void load()} disabled={!ready}>Обновить</button></div>
     {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
     {!ready ? <div className="card" role="status">Загружаем запросы…</div> : rows.length ? rows.map(item => <article className="card grid" key={item.id}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <div><span className={`pill ${item.status === "active" ? "pill-live" : ""}`}>{item.status === "active" ? "Активен" : item.status === "hidden" ? "Скрыт" : item.verified_at ? "Контакт подтверждён · ждёт проверки" : "Ждёт подтверждения автора"}</span><h3 style={{ margin: "10px 0 4px" }}>{item.city} · {item.blood_group} Rh{item.rh}</h3><p style={{ marginBottom: 0 }}>{item.hospital} · {item.doses} доз · до {new Date(item.needed_until).toLocaleString("ru-RU")}</p></div>
+        <div><span className={`pill ${item.status === "active" ? "pill-live" : ""}`}>{item.status === "active" ? "Активен" : item.status === "hidden" ? "Скрыт" : item.status === "rejected" ? "Отклонён клиникой" : item.status === "expired" ? "Истёк" : item.status === "pending_verification" ? "Ждёт подтверждения контакта" : item.status === "pending_clinic_confirmation" ? "Ждёт подтверждения клиники" : item.status === "pending_moderation" ? "Клиника подтвердила · ждёт модератора" : "Статус запроса"}</span><h3 style={{ margin: "10px 0 4px" }}>{item.city} · {item.blood_group} Rh{item.rh}</h3><p style={{ marginBottom: 0 }}>{item.hospital} · {item.doses} доз · до {new Date(item.needed_until).toLocaleString("ru-RU")}</p><small className="muted">{item.clinics?.name || (item.clinic_id ? "Клиника" : "Старая запись без привязки к клинике")} · {item.requester_type === "clinic" ? "создан клиникой" : "обращение пациента / близкого"}</small></div>
+        {item.status.startsWith("pending_") && !item.clinic_id && <p className="error">Старая запись без клиники. Она не может пройти новую проверку и быть опубликована; попросите заявителя создать запрос заново.</p>}
         <span className="muted">Жалобы: {item.report_count}</span>
       </div>
       <div className="filter-actions">
-        {item.status === "pending_verification" && item.verified_at && <button className="btn" type="button" disabled={busyId === item.id} onClick={() => void act(item, "publish")}>{busyId === item.id ? "Публикуем…" : "Опубликовать и уведомить доноров"}</button>}
-        {item.status === "pending_verification" && !item.verified_at && <span className="muted">Кнопка публикации появится после подтверждения автором через Telegram.</span>}
+        {item.status === "pending_moderation" && <button className="btn" type="button" disabled={busyId === item.id} onClick={() => void act(item, "publish")}>{busyId === item.id ? "Публикуем…" : "Опубликовать и уведомить доноров"}</button>}
+        {item.status === "pending_verification" && <span className="muted">Сначала автор должен подтвердить контакт в Telegram.</span>}
+        {item.status === "pending_clinic_confirmation" && <span className="muted">Ожидаем подтверждение выбранной клиники.</span>}
+        {item.status.startsWith("pending_") && <button className="btn btn-secondary" type="button" disabled={busyId === item.id} onClick={() => void act(item, "hide")}>Скрыть</button>}
         {item.status === "active" && <><button className="btn btn-secondary" type="button" disabled={busyId === item.id} onClick={() => void act(item, "close")}>Закрыть запрос</button><button className="btn btn-secondary" type="button" disabled={busyId === item.id} onClick={() => void act(item, "hide")}>Скрыть</button></>}
         {item.status === "hidden" && <button className="btn btn-secondary" type="button" disabled={busyId === item.id} onClick={() => void act(item, "restore")}>Восстановить</button>}
       </div>

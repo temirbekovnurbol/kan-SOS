@@ -6,6 +6,7 @@ import ky from "@/messages/ky.json";
 import { officialUrl } from "@/lib/constants";
 import { SiteHeader } from "@/components/site-header";
 import Link from "next/link";
+import { UiIcon } from "@/components/ui-icon";
 
 export const metadata: Metadata = {
   title: "Кан-SOS — поиск доноров",
@@ -28,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href="/about">{t.navAbout}</Link>
           {officialUrl() ? <a href={officialUrl()} target="_blank" rel="noreferrer">{t.official}</a> : null}
         </nav>
-        <p className="footer-slogan"><span aria-hidden="true">♥</span>{lang === "ky" ? "Кан-SOS — бирге биз көбүрөөк жардам бере алабыз." : "Кан-SOS — вместе мы можем больше!"}</p>
+        <p className="footer-slogan"><UiIcon name="heart" size={18}/>{lang === "ky" ? "Кан-SOS — бирге биз көбүрөөк жардам бере алабыз." : "Кан-SOS — вместе мы можем больше!"}</p>
       </div>
     </footer>
   </body></html>;

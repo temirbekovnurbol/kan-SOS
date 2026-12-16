@@ -9,18 +9,33 @@ import { sendTelegramMessage, telegramCall } from "@/lib/telegram";
 const telegramUser = z.object({ id: z.number().int().positive(), first_name: z.string().optional(), username: z.string().optional() });
 const updateSchema = z.object({
   message: z.object({
-    from: telegramUser.optional(), chat: z.object({ id: z.number(), type: z.string() }),
+    message_id: z.number().int().positive(), from: telegramUser.optional(), chat: z.object({ id: z.number(), type: z.string() }),
     text: z.string().optional(), contact: z.object({ phone_number: z.string(), user_id: z.number().optional() }).optional(),
   }).optional(),
   callback_query: z.object({
     id: z.string(), from: telegramUser, data: z.string().optional(),
-    message: z.object({ chat: z.object({ id: z.number() }) }).optional(),
+    message: z.object({ message_id: z.number().int().positive(), chat: z.object({ id: z.number() }) }).optional(),
   }).optional(),
 }).passthrough();
 
 type Session = { stage: "phone" | "city" | "consent"; data: Record<string, unknown>; updated_at: string };
 type RequestRow = { id: string; status: string; city: string; blood_group: string; rh: string; hospital: string; doses: number; needed_until: string; requester_telegram_id: number | null };
 const callbackKeyboard = (rows: Array<Array<{ text: string; callback_data: string }>>) => ({ inline_keyboard: rows });
+async function deleteTelegramMessage(chatId: number, messageId: number | undefined) {
+  if (!messageId || !Number.isSafeInteger(messageId) || messageId <= 0) return;
+  // Cleanup is best-effort: a missing/old message must never abort the flow.
+  await telegramCall("deleteMessage", { chat_id: chatId, message_id: messageId }).catch(() => undefined);
+}
+
+function trackedMessageId(data: Record<string, unknown>, key: string): number | undefined {
+  const value = data[key];
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
+async function clearRegistrationMessages(chatId: number, data: Record<string, unknown>) {
+  await deleteTelegramMessage(chatId, trackedMessageId(data, "prompt_message_id"));
+  await deleteTelegramMessage(chatId, trackedMessageId(data, "consent_message_id"));
+}
 
 async function clearSession(id: number) {
   const { error } = await db().from("telegram_sessions").delete().eq("telegram_id", id);
@@ -45,10 +60,13 @@ function cityButtons() {
 }
 
 async function startRegistration(chatId: number, userId: number) {
+  const previousSession = await getSession(userId);
+  if (previousSession) await clearRegistrationMessages(chatId, previousSession.data);
   await setSession(userId, "phone", {});
-  await sendTelegramMessage(chatId, "Для регистрации поделитесь своим номером кнопкой ниже. Номер используется для проверки аккаунта; в базе хранится только его криптографический отпечаток.", {
+  const prompt = await sendTelegramMessage(chatId, "Для регистрации поделитесь своим номером кнопкой ниже. Номер используется для проверки аккаунта; в базе хранится только его криптографический отпечаток.", {
     keyboard: [[{ text: "Поделиться моим номером", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true,
-  });
+  }) as { message_id?: number };
+  if (prompt.message_id) await setSession(userId, "phone", { prompt_message_id: prompt.message_id });
 }
 
 async function finishRegistration(chatId: number, userId: number, data: Record<string, unknown>) {
@@ -111,12 +129,13 @@ async function showNotificationSettings(chatId:number,userId:number){
 
 async function confirmRequest(chatId: number, userId: number, token: string) {
   if (!/^[A-Za-z0-9_-]{32,48}$/.test(token)) { await sendTelegramMessage(chatId, "Ссылка подтверждения недействительна."); return; }
-  const { data, error } = await db().from("requests").update({ requester_telegram_id: userId, verified_at: new Date().toISOString(), verify_token: null })
-    .eq("verify_token", token).eq("status", "pending_verification").is("verified_at", null)
+  const now = new Date().toISOString();
+  const { data, error } = await db().from("requests").update({ requester_telegram_id: userId, verified_at: now, verify_token: null, status: "pending_clinic_confirmation" })
+    .eq("verify_token", token).eq("status", "pending_verification").is("verified_at", null).not("clinic_id", "is", null).gt("needed_until", now)
     .select("id").maybeSingle();
   if (error) throw error;
   if (!data) { await sendTelegramMessage(chatId, "Эта ссылка уже использована или срок запроса истёк. Создайте новый запрос на сайте, если помощь всё ещё нужна."); return; }
-  await sendTelegramMessage(chatId, "Контакт подтверждён. Запрос передан модератору и появится на сайте после проверки.");
+  await sendTelegramMessage(chatId, "Контакт подтверждён. Запрос отправлен выбранной клинике на проверку. После подтверждения клиникой он поступит модератору и появится на сайте только после публикации.");
 }
 
 async function beginResponse(chatId: number, userId: number, requestId: string) {
@@ -192,8 +211,12 @@ async function handleMessage(message: z.infer<typeof updateSchema>["message"] & 
     if (!/^\+?\d{8,15}$/.test(normalized)) { await sendTelegramMessage(chatId, "Не получилось проверить номер. Попробуйте поделиться контактом ещё раз."); return; }
     const phoneHash = createHmac("sha256", salt).update(normalized).digest("hex");
     await setSession(userId, "city", { phone_hash: phoneHash });
-    await sendTelegramMessage(chatId, "Выберите город:", { remove_keyboard: true });
-    await sendTelegramMessage(chatId, "Город нужен, чтобы находить совпадающие запросы в вашем городе.", callbackKeyboard(cityButtons())); return;
+    const keyboardRemoval = await sendTelegramMessage(chatId, "Выберите город:", { remove_keyboard: true }) as { message_id?: number };
+    await sendTelegramMessage(chatId, "Город нужен, чтобы находить совпадающие запросы в вашем городе.", callbackKeyboard(cityButtons()));
+    await deleteTelegramMessage(chatId, keyboardRemoval.message_id);
+    await deleteTelegramMessage(chatId, trackedMessageId(active.data, "prompt_message_id"));
+    await deleteTelegramMessage(chatId, message.message_id);
+    return;
   }
   if (text) {
     const active = await getSession(userId);
@@ -208,6 +231,7 @@ async function handleCallback(query: z.infer<typeof updateSchema>["callback_quer
   await telegramCall("answerCallbackQuery", { callback_query_id: query.id }).catch(() => undefined);
   if (!chatId) return;
   const { id: userId, first_name: firstName, username } = query.from, data = query.data || "";
+  try {
   if (data === "donor:register") { await startRegistration(chatId, userId); return; }
   if (data === "donor:code") { await issueClinicCode(chatId, userId); return; }
   if (data === "donor:status") { await showDonorStatus(chatId,userId); return; }
@@ -227,17 +251,28 @@ async function handleCallback(query: z.infer<typeof updateSchema>["callback_quer
     const active = await getSession(userId);
     if (!active || active.stage !== "city") { await sendTelegramMessage(chatId, "Шаг регистрации истёк. Начните заново: /start donor"); return; }
     await setSession(userId, "consent", { ...active.data, city });
-    await sendTelegramMessage(chatId, "Согласие на регистрацию и уведомления:\n\nЯ согласен(на) хранить мой Telegram ID, город и криптографический отпечаток номера, а также получать через бота уведомления о запросах с совпадающими группой крови, резусом и городом. Я понимаю, что группа крови будет записана в профиль только после подтверждения сотрудником участвующей клиники. Платформа не даёт медицинских советов.", callbackKeyboard([[{ text: "Согласен(на)", callback_data: "reg:agree" }, { text: "Отмена", callback_data: "reg:cancel" }]])); return;
+    const consentPrompt = await sendTelegramMessage(chatId, "Согласие на регистрацию и уведомления:\n\nЯ согласен(на) хранить мой Telegram ID, город и криптографический отпечаток номера, а также получать через бота уведомления о запросах с совпадающими группой крови, резусом и городом. Я понимаю, что группа крови будет записана в профиль только после подтверждения сотрудником участвующей клиники. Платформа не даёт медицинских советов.", callbackKeyboard([[{ text: "Согласен(на)", callback_data: "reg:agree" }, { text: "Отмена", callback_data: "reg:cancel" }]])) as { message_id?: number };
+    if (consentPrompt.message_id) await setSession(userId, "consent", { ...active.data, city, consent_message_id: consentPrompt.message_id });
+    return;
   }
-  if (data === "reg:cancel") { await clearSession(userId); await sendTelegramMessage(chatId, "Регистрация отменена."); return; }
+  if (data === "reg:cancel") {
+    const active = await getSession(userId);
+    if (active) await deleteTelegramMessage(chatId, trackedMessageId(active.data, "consent_message_id"));
+    await clearSession(userId);
+    await sendTelegramMessage(chatId, "Регистрация отменена."); return;
+  }
   if (data === "reg:agree") {
     const active = await getSession(userId);
     if (!active || active.stage !== "consent") { await sendTelegramMessage(chatId, "Шаг регистрации истёк. Начните заново: /start donor"); return; }
+    await deleteTelegramMessage(chatId, trackedMessageId(active.data, "consent_message_id"));
     await finishRegistration(chatId, userId, active.data); return;
   }
   if (data.startsWith("respond:")) { await recordResponse(chatId, userId, data.slice(8), firstName, username); return; }
   const closeMatch = data.match(/^close:(found|other):([A-Za-z0-9_-]{32,48})$/);
   if (closeMatch) { await closeRequest(userId, chatId, closeMatch[1] === "found" ? "found" : "not_needed", closeMatch[2]); return; }
+  } finally {
+    await deleteTelegramMessage(chatId, query.message?.message_id);
+  }
 }
 
 export async function POST(req: NextRequest) {

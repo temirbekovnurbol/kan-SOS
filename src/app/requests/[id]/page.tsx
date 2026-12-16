@@ -22,11 +22,11 @@ export default async function Detail({params}:{params:Promise<{id:string}>}){
     [c.created,new Date(request.created_at).toLocaleString(locale,{dateStyle:"medium",timeStyle:"short"})],
     [c.responses,String(request.responses_count??0)]
   ];
-  return <div className="wrap page" style={{maxWidth:820}}>
+  return <div className="wrap page page-narrow">
     <Link href="/requests">{c.back}</Link>
     <article className="card" style={{marginTop:18}}>
       <span className="pill pill-live">{c.status}</span>
-      <h1 style={{marginTop:14,color:"var(--brand)",fontSize:"clamp(2rem,5vw,3rem)"}}>{bloodLabel(request.blood_group,request.rh)}</h1>
+      <h1 className="detail-blood-title">{bloodLabel(request.blood_group,request.rh)}</h1>
       <p className="muted">{c.intro}</p>
       <dl className="detail-grid">{details.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {request.comment&&<div className="card card-soft"><strong>{c.comment}</strong><p style={{margin:"6px 0 0",overflowWrap:"anywhere"}}>{request.comment}</p></div>}

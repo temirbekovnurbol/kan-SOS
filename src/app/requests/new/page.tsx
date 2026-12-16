@@ -8,7 +8,7 @@ export default async function NewRequest(){
   const t=lang==="ky"?ky:ru;
   return <div className="wrap page request-page">
     <span className="eyebrow">{lang==="ky"?"Жаңы өтүнүч":"Новый запрос"}</span>
-    <h1 style={{fontSize:"clamp(2rem,4vw,2.8rem)"}}>{t.needBlood}</h1>
+    <h1>{t.needBlood}</h1>
     <p className="muted request-intro">{lang==="ky"?"Донор өтүнүчтү түшүнүшү үчүн керектүү маалыматты гана көрсөтүңүз. Жөнөтүү өтүнүчтү дароо жарыялабайт.":"Укажите только сведения, которые помогут донору понять запрос. Отправка ещё не означает публикацию."}</p>
     <p className="card callout request-warning">{t.noPatient} {lang==="ky"?"Комментарийге да жеке маалыматтарды кошпоңуз.":"Не добавляйте личные сведения в комментарии."}</p>
     <RequestForm lang={lang}/>

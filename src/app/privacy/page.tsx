@@ -7,7 +7,7 @@ export default async function Privacy(){
   }:{
     eyebrow:"Данные и приватность",title:"Конфиденциальность",request:"Данные в запросе",request1:"В запросе указываются город, больница или отделение, группа крови, резус, количество доз, срок и необязательный комментарий. Не добавляйте в комментарий имя пациента, диагноз, домашний адрес, телефон или другие личные сведения.",request2:"Публичная страница запроса не показывает Telegram ID и контактные данные заявителя.",donor:"Данные донора",donor1:"Для регистрации бот использует Telegram ID, выбранный город, криптографический отпечаток номера и запись о согласии. После проверки сохраняются клиника и сотрудник, подтвердивший группу крови и резус.",donor2:"Сервис не запрашивает паспорт или копии медицинских документов. Профиль донора можно удалить командой /delete в Telegram-боте.",footer:"Используйте сервис только для связи по донорским запросам. Медицинские решения принимает специалист."
   };
-  return <div className="wrap page prose"><span className="eyebrow">{c.eyebrow}</span><h1 style={{fontSize:"clamp(2rem,4vw,2.8rem)"}}>{c.title}</h1>
+  return <div className="wrap page prose"><span className="eyebrow">{c.eyebrow}</span><h1>{c.title}</h1>
     <section className="card"><h2>{c.request}</h2><p>{c.request1}</p><p>{c.request2}</p></section>
     <section className="card" style={{marginTop:14}}><h2>{c.donor}</h2><p>{c.donor1}</p><p>{c.donor2}</p></section>
     <p className="muted" style={{marginTop:18}}>{c.footer}</p>

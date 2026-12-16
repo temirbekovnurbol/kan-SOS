@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { Preferences } from "@/app/preferences";
+import { UiIcon } from "@/components/ui-icon";
 
 interface Labels {
   home: string;
@@ -14,6 +16,8 @@ interface Labels {
 
 export function SiteHeader({ lang, labels }: { lang: string; labels: Labels }) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuLabel = lang === "ky" ? (menuOpen ? "Менюну жабуу" : "Менюну ачуу") : (menuOpen ? "Закрыть меню" : "Открыть меню");
 
   return <header className="site-header">
     <nav className="wrap header-nav" aria-label={lang === "ky" ? "Негизги меню" : "Главное меню"}>
@@ -27,17 +31,21 @@ export function SiteHeader({ lang, labels }: { lang: string; labels: Labels }) {
         <span className="brand-copy"><span className="brand-name">Кан-<strong>SOS</strong></span><span className="brand-tagline">{lang === "ky" ? "Жаныңда жардам" : "Помощь рядом"}</span></span>
       </Link>
 
-      <div className="links">
-        <Link className="home-link" href="/" aria-current={pathname === "/" ? "page" : undefined}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 9 8-7 8 7v9h-6v-6H8v6H2V9Z" fill="currentColor"/></svg>
+      <div className={`links${menuOpen ? " is-open" : ""}`} id="site-navigation-links">
+        <Link className="home-link" href="/" aria-current={pathname === "/" ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+          <UiIcon name="home" size={18}/>
           <span>{labels.home}</span>
         </Link>
-        <Link href="/requests" aria-current={pathname === "/requests" ? "page" : undefined}>{labels.requests}</Link>
-        <Link href="/donor" aria-current={pathname === "/donor" ? "page" : undefined}>{labels.donor}</Link>
-        <Link href="/about" aria-current={pathname === "/about" ? "page" : undefined}>{labels.about}</Link>
-        <Link className="nav-cta" href="/requests/new">{labels.create}</Link>
+        <Link href="/requests" aria-current={pathname === "/requests" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.requests}</Link>
+        <Link href="/donor" aria-current={pathname === "/donor" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.donor}</Link>
+        <Link href="/about" aria-current={pathname === "/about" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.about}</Link>
+        <Link href="/login" onClick={() => setMenuOpen(false)}>{lang === "ky" ? "Кирүү" : "Войти"}</Link>
+        <Link className="nav-cta" href="/requests/new" onClick={() => setMenuOpen(false)}>{labels.create}</Link>
       </div>
 
+      <button className="menu-toggle" type="button" aria-label={menuLabel} aria-expanded={menuOpen} aria-controls="site-navigation-links" onClick={() => setMenuOpen(value => !value)}>
+        <UiIcon name={menuOpen ? "close" : "menu"} size={21}/>
+      </button>
       <Preferences lang={lang}/>
     </nav>
   </header>;
