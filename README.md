@@ -14,9 +14,9 @@ This project is connected to [temirbekovnurbol/kan-SOS](https://github.com/temir
 4. Start with `npm run dev`. Missing Supabase credentials produce empty states; submissions require the database.
 5. Set `OFFICIAL_RULES_URL` to an official blood service page before launch.
 
-## Email and Google sign-in (new, migration pending)
+## Email and Google sign-in
 
-The new `/login` and `/profile` flow uses Supabase Auth. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the browser client. In Supabase Auth, enable Google OAuth, configure its provider credentials, set the Site URL and allow the app callback URL `/auth/callback` for local and production origins. Configure custom SMTP for email links to reach public addresses, and update the auth email template to return through `/auth/callback`. The profile schema migration is `supabase/migrations/20261216150921_email_auth_profiles.sql` and has been applied to the hosted database.
+The `/login` and `/profile` flow uses Supabase Auth with email/password registration and sign-in plus Google OAuth. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in local and Vercel environments (`NEXT_PUBLIC_SUPABASE_ANON_KEY` remains a supported fallback). In Supabase Auth, enable Google OAuth and configure its provider credentials. Set the Site URL and allow `/auth/callback` for both production and local origins. Email/password registration requires users to confirm their email by default; configure custom SMTP before inviting public users. The profile schema migration `supabase/migrations/20261216150921_email_auth_profiles.sql` has been applied to the hosted database.
 
 ## Telegram bot
 

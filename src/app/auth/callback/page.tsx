@@ -1,9 +1,41 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 export default function AuthCallback() {
   const router = useRouter();
-  useEffect(() => { let active=true; void supabaseBrowser().auth.getSession().then(({data,error})=>{if(!active)return;router.replace(data.session?"/profile?welcome=1":"/login?auth=error")}).catch(()=>{if(active)router.replace("/login?auth=error")}); return()=>{active=false}; },[router]);
-  return <div className="card" role="status">Проверяем вход…</div>;
+  const started = useRef(false);
+  const [message, setMessage] = useState("Проверяем вход…");
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
+    async function completeSignIn() {
+      try {
+        const supabase = supabaseBrowser();
+        const params = new URLSearchParams(window.location.search);
+        const providerError = params.get("error_description") || params.get("error");
+        if (providerError) throw new Error(providerError.replaceAll("+", " "));
+
+        const code = params.get("code");
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        }
+
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (!data.session) throw new Error("Сессия не получена. Попробуйте войти ещё раз.");
+        router.replace("/profile?welcome=1");
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "Не удалось завершить вход.");
+        router.replace("/login?auth=error");
+      }
+    }
+
+    void completeSignIn();
+  }, [router]);
+
+  return <div className="card" role="status">{message}</div>;
 }
