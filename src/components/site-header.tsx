@@ -9,7 +9,6 @@ import { UiIcon } from "@/components/ui-icon";
 interface Labels {
   home: string;
   requests: string;
-  donor: string;
   about: string;
   create: string;
 }
@@ -37,7 +36,6 @@ export function SiteHeader({ lang, labels }: { lang: string; labels: Labels }) {
           <span>{labels.home}</span>
         </Link>
         <Link href="/requests" aria-current={pathname === "/requests" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.requests}</Link>
-        <Link href="/donor" aria-current={pathname === "/donor" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.donor}</Link>
         <Link href="/about" aria-current={pathname === "/about" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.about}</Link>
         <Link href="/login" onClick={() => setMenuOpen(false)}>{lang === "ky" ? "Кирүү" : "Войти"}</Link>
         <Link className="nav-cta" href="/requests/new" onClick={() => setMenuOpen(false)}>{labels.create}</Link>

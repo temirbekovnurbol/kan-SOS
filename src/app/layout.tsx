@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const t = lang === "ky" ? ky : ru;
 
   return <html lang={lang}><body>
-    <SiteHeader lang={lang} labels={{ home: t.brand, requests: t.navRequests, donor: t.navDonor, about: t.navAbout, create: t.create }}/>
+    <SiteHeader lang={lang} labels={{ home: t.brand, requests: t.navRequests, about: t.navAbout, create: t.create }}/>
     <main>{children}</main>
     <footer className="footer">
       <div className="wrap footer-inner">
