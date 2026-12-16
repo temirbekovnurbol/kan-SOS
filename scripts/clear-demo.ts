@@ -20,11 +20,20 @@ async function main() {
   if (requestError) throw requestError;
   const { error: donorError } = await db.from("donors").delete().eq("is_demo", true);
   if (donorError) throw donorError;
+
+  const { data: users, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (usersError) throw usersError;
+  for (const user of users.users) {
+    if (user.email?.startsWith("kan.sos.demo.donor.") && user.email.endsWith("@example.com")) {
+      const { error } = await db.auth.admin.deleteUser(user.id);
+      if (error) throw error;
+    }
+  }
   if (clinic) {
     const { error } = await db.from("clinics").delete().eq("id", clinic.id);
     if (error) throw error;
   }
-  console.log("Demo requests, donors and the labeled demo clinic were removed.");
+  console.log("Demo requests, donors, login accounts and the labeled demo clinic were removed.");
 }
 
 main().catch(error => {
