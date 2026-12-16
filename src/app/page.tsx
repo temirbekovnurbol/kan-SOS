@@ -9,8 +9,8 @@ import { UiIcon } from "@/components/ui-icon";
 
 export const dynamic = "force-dynamic";
 
-function StepIcon({ type }: { type: "edit" | "telegram" | "people" }) {
-  if (type === "telegram") return <UiIcon name="send" size={25}/>;
+function StepIcon({ type }: { type: "edit" | "check" | "people" }) {
+  if (type === "check") return <UiIcon name="check" size={25}/>;
   if (type === "people") return <UiIcon name="users" size={25}/>;
   return <UiIcon name="pencil" size={25}/>;
 }
@@ -29,8 +29,8 @@ export default async function Home() {
   const t = lang === "ky" ? ky : ru;
   const [requests, stats] = await Promise.all([getRequests({ limit: 3 }), getStats()]);
   const steps = lang === "ky"
-    ? ["Өтүнүч түзүңүз", "Telegram аркылуу байланышты ырастаңыз", "Жооп берген донорлор менен байланышыңыз"]
-    : ["Создайте запрос на кровь", "Подтвердите контакт в Telegram", "Свяжитесь с откликнувшимися"];
+    ? ["Сурам түзүп, байланыш номерин жазыңыз", "Клиника жана модератор сурамды текшерет", "Донор жооп берип, сизге чалат"]
+    : ["Создайте запрос и укажите номер для связи", "Клиника и модератор проверят запрос", "Донор откликнется и позвонит вам"];
   const statsData = lang === "ky"
     ? [
       { label: "Активдүү өтүнүчтөр", value: stats?.active ?? "—", icon: "drop" as const },
@@ -68,7 +68,7 @@ export default async function Home() {
         <div className="steps-row">
           {steps.map((label, index) => <div className="step-wrap" key={label}>
             <div className="step-item">
-              <span className={`step-icon step-icon-${index + 1}`}><StepIcon type={index === 0 ? "edit" : index === 1 ? "telegram" : "people"}/></span>
+            <span className={`step-icon step-icon-${index + 1}`}><StepIcon type={index === 0 ? "edit" : index === 1 ? "check" : "people"}/></span>
               <span className="step-label"><strong>{index + 1}.</strong> {label}</span>
             </div>
             {index < steps.length - 1 && <UiIcon className="step-arrow" name="arrow" size={22}/>}
