@@ -83,6 +83,32 @@ async function issueClinicCode(chatId: number, userId: number) {
   await sendTelegramMessage(chatId, `Одноразовый код для сотрудника клиники: ${token}\nДействует 30 минут. Покажите его лично сотруднику после проверки группы крови и резуса. Не пересылайте код другим людям.`);
 }
 
+async function showDonorStatus(chatId: number, userId: number) {
+  const {data:donor,error}=await db().from("donors").select("city,blood_group,rh,verification_status,notify").eq("telegram_id",userId).eq("is_demo",false).maybeSingle();
+  if(error)throw error;
+  if(!donor){await sendTelegramMessage(chatId,"Профиль донора ещё не создан. Нажмите «Стать донором», чтобы пройти регистрацию.",callbackKeyboard([[{text:"Стать донором",callback_data:"donor:register"}]]));return;}
+  if(donor.verification_status==="verified"){
+    await sendTelegramMessage(chatId,`Профиль подтверждён сотрудником клиники.\nГруппа: ${donor.blood_group} Rh${donor.rh}\nГород: ${donor.city}\nУведомления: ${donor.notify?"включены":"выключены"}.`,callbackKeyboard([[{text:donor.notify?"Выключить уведомления":"Включить уведомления",callback_data:donor.notify?"donor:notify_off":"donor:notify_on"}]]));return;
+  }
+  const status=donor.verification_status==="rejected"?"нужно повторно обратиться в клинику":"ожидает проверки в клинике";
+  await sendTelegramMessage(chatId,`Регистрация завершена. Город: ${donor.city}.\nСтатус группы крови: ${status}. Пока группа и резус не подтверждены, уведомления о запросах не отправляются.`,callbackKeyboard([[{text:"Получить код для клиники",callback_data:"donor:code"}]]));
+}
+
+async function setDonorNotifications(chatId:number,userId:number,enabled:boolean){
+  const {data,error}=await db().from("donors").update({notify:enabled}).eq("telegram_id",userId).eq("is_demo",false).select("id").maybeSingle();
+  if(error)throw error;
+  if(!data){await sendTelegramMessage(chatId,"Сначала зарегистрируйтесь как донор.",callbackKeyboard([[{text:"Стать донором",callback_data:"donor:register"}]]));return;}
+  await sendTelegramMessage(chatId,enabled?"Уведомления включены. Вы будете получать только актуальные запросы с совпадающими городом, группой крови и резусом.":"Уведомления выключены. Вы сможете включить их снова командой /notifications.");
+}
+
+async function showNotificationSettings(chatId:number,userId:number){
+  const {data:donor,error}=await db().from("donors").select("notify,verification_status").eq("telegram_id",userId).eq("is_demo",false).maybeSingle();
+  if(error)throw error;
+  if(!donor){await sendTelegramMessage(chatId,"Сначала зарегистрируйтесь как донор.",callbackKeyboard([[{text:"Стать донором",callback_data:"donor:register"}]]));return;}
+  if(donor.verification_status!=="verified"){await sendTelegramMessage(chatId,"Настроить получение запросов можно после проверки группы крови и резуса в участвующей клинике.");return;}
+  await sendTelegramMessage(chatId,`Уведомления сейчас ${donor.notify?"включены":"выключены"}.`,callbackKeyboard([[{text:donor.notify?"Выключить":"Включить",callback_data:donor.notify?"donor:notify_off":"donor:notify_on"}]]));
+}
+
 async function confirmRequest(chatId: number, userId: number, token: string) {
   if (!/^[A-Za-z0-9_-]{32,48}$/.test(token)) { await sendTelegramMessage(chatId, "Ссылка подтверждения недействительна."); return; }
   const { data, error } = await db().from("requests").update({ requester_telegram_id: userId, verified_at: new Date().toISOString(), verify_token: null })
@@ -139,6 +165,9 @@ async function handleMessage(message: z.infer<typeof updateSchema>["message"] & 
   if (!message || !message.from || message.chat.type !== "private") return;
   const { id: userId } = message.from, chatId = message.chat.id, text = (message.text || "").trim();
   if (text === "/myid" || text.startsWith("/myid@")) { await sendTelegramMessage(chatId, `Ваш Telegram ID: ${userId}. Передайте его администратору проекта для доступа к кабинету клиники.`); return; }
+  if (text === "/status" || text.startsWith("/status@")) { await showDonorStatus(chatId,userId); return; }
+  if (text === "/notifications" || text.startsWith("/notifications@")) { await showNotificationSettings(chatId,userId); return; }
+  if (text === "/help" || text.startsWith("/help@")) { await sendTelegramMessage(chatId,"Команды бота:\n/start — открыть меню и зарегистрироваться\n/status — проверить профиль донора\n/notifications — включить или выключить уведомления\n/myid — показать Telegram ID для доступа сотрудника клиники\n/delete — удалить профиль донора"); return; }
   if (text === "/delete" || text.startsWith("/delete@")) {
     const { data } = await db().from("donors").select("id").eq("telegram_id", userId).maybeSingle();
     if (!data) { await sendTelegramMessage(chatId, "Профиль донора не найден."); return; }
@@ -151,7 +180,7 @@ async function handleMessage(message: z.infer<typeof updateSchema>["message"] & 
     if (arg.startsWith("help_")) { await beginResponse(chatId, userId, arg.slice(5)); return; }
     if (arg.startsWith("close_found_")) { await closeRequest(userId, chatId, "found", arg.slice(12)); return; }
     if (arg.startsWith("close_other_")) { await closeRequest(userId, chatId, "not_needed", arg.slice(12)); return; }
-    await sendTelegramMessage(chatId, "Кан-SOS помогает опубликовать запросы на донорскую помощь и связать их с подходящими донорами.", callbackKeyboard([[{ text: "Стать донором", callback_data: "donor:register" }], [{ text: "Получить код для клиники", callback_data: "donor:code" }], [{ text: "Мой Telegram ID", callback_data: "donor:myid" }]])); return;
+    await sendTelegramMessage(chatId, "Кан-SOS помогает опубликовать запросы на донорскую помощь и связать их с подходящими донорами.", callbackKeyboard([[{ text: "Стать донором", callback_data: "donor:register" }], [{ text: "Проверить статус профиля", callback_data: "donor:status" }], [{ text: "Настройки уведомлений", callback_data: "donor:notifications" }], [{ text: "Мой Telegram ID для клиники", callback_data: "donor:myid" }]])); return;
   }
   if (message.contact) {
     const active = await getSession(userId);
@@ -181,6 +210,10 @@ async function handleCallback(query: z.infer<typeof updateSchema>["callback_quer
   const { id: userId, first_name: firstName, username } = query.from, data = query.data || "";
   if (data === "donor:register") { await startRegistration(chatId, userId); return; }
   if (data === "donor:code") { await issueClinicCode(chatId, userId); return; }
+  if (data === "donor:status") { await showDonorStatus(chatId,userId); return; }
+  if (data === "donor:notifications") { await showNotificationSettings(chatId,userId); return; }
+  if (data === "donor:notify_on") { await setDonorNotifications(chatId,userId,true); return; }
+  if (data === "donor:notify_off") { await setDonorNotifications(chatId,userId,false); return; }
   if (data === "donor:myid") { await sendTelegramMessage(chatId, `Ваш Telegram ID: ${userId}.`); return; }
   if (data === "donor:cancel_delete") { await sendTelegramMessage(chatId, "Удаление отменено."); return; }
   if (data === "donor:delete") {

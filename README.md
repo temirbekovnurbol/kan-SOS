@@ -28,7 +28,7 @@ The working flow is: a requester submits a request, opens the bot deep link and 
 
 Apply `supabase/migrations/002_clinic_verification.sql` after the initial migration. Set `PHONE_HASH_SALT` and `CLINIC_SESSION_SECRET` (both should be long random secrets); set the Telegram bot username and token. In BotFather, register `kan-sos.vercel.app` as a Login Widget domain. The project administrator signs in at `/admin`, adds each participating clinic, then adds the Telegram IDs of its authorized staff. Staff can obtain their numeric ID from the bot with `/myid`.
 
-At a participating clinic, the donor requests a one-time code from the bot. An allowlisted staff member signs in at `/clinic` with Telegram and submits the code plus the group and Rh read from the clinic's own record. Codes expire after 30 minutes, can be used once, and attempts are rate limited. The database records clinic, staff ID, time and verified group/Rh. Until staff confirms, the donor remains ineligible for matching. The donor's phone number is not stored; only a keyed hash is kept. The current deployment still needs the migration and environment variables applied before this flow works.
+At a participating clinic, the donor requests a one-time code from the bot. An allowlisted staff member signs in at `/clinic` with Telegram and submits the code plus the group and Rh read from the clinic's own record. Both group and Rh must be selected explicitly; the form has no preselected blood type. Codes expire after 30 minutes, can be used once, and attempts are rate limited. The database records clinic, staff ID, time and verified group/Rh. After verification, the bot notifies the donor. Until staff confirms, the donor remains ineligible for matching. The donor's phone number is not stored; only a keyed hash is kept. Confirm `CLINIC_SESSION_SECRET`, `PHONE_HASH_SALT`, bot settings and Telegram Login Widget domain are configured in production.
 
 ## Vercel
 
@@ -40,8 +40,8 @@ Import the repository, add server environment variables in project settings, dep
 
 ## Manual MVP check
 
-After Supabase migration, open `/requests/new`, submit a request and confirm the response is a Telegram deep link. The request remains pending until the bot verification flow is implemented. Active list, request detail, reports, aggregate stats and moderator login can be inspected after configuration. Full end-to-end donor matching is not available in this MVP build.
+After Supabase migrations and production environment variables are ready, test the full path with consenting test accounts: register a donor in the bot, use `/status` to check the pending profile, issue a clinic code, verify it from `/clinic` using the clinic record, confirm the bot's verification message, then publish a test request from `/admin` and check the exact-match donor notification and response flow. Use a real authorized clinic and its own records before verifying any real donor.
 
 ## Localization
 
-Russian is the complete default interface. The KG interface strings are in `src/messages/ky.json`; review every string in `docs/ky-review.md` with a native speaker before public use. Bot copy is Russian only (bot flows are pending).
+Russian is the complete default interface. The KG interface strings are in `src/messages/ky.json`; review every string in `docs/ky-review.md` with a native speaker before public use. Bot messages and bot command descriptions are currently Russian.

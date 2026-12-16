@@ -39,6 +39,8 @@ async function main() {
   await callTelegram("setMyCommands", { commands: [
     { command: "start", description: "Начать работу или регистрацию" },
     { command: "help", description: "Как пользоваться ботом" },
+    { command: "status", description: "Проверить статус профиля донора" },
+    { command: "notifications", description: "Настроить уведомления о запросах" },
     { command: "delete", description: "Удалить профиль донора" },
     { command: "myid", description: "Показать Telegram ID для клиники" },
   ] });
