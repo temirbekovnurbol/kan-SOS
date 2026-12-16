@@ -56,13 +56,9 @@ export async function POST(req: NextRequest) {
       await s.from("rate_limits").upsert({ key, count: 1, window_start: new Date().toISOString() });
     }
 
-    const token = randomBytes(32).toString("base64url");
-    const { data:profile, error:profileError } = await s.from("user_profiles").select("role,phone").eq("user_id",user.id).maybeSingle();
-    if(profileError)throw profileError;
-    if(!profile)return NextResponse.json({error:"Сначала завершите профиль"},{status:409});
     const { error } = await s.from("requests").insert({
       ...parsed.data, requester_type: "representative", requester_user_id:user.id,
-      requester_phone:profile.phone, verified_at:user.email_confirmed_at,
+      verified_at:user.email_confirmed_at,
       status: "pending_clinic_confirmation", manage_token: randomBytes(32).toString("base64url"), is_demo: false,
     });
     if (error) throw error;

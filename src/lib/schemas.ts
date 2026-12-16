@@ -6,6 +6,8 @@ const hasPrivateInfo = (value: string) =>
 export const requestSchema = z.object({
   clinic_id: z.string().uuid("Выберите участвующую клинику"),
   city: z.enum(CITIES),
+  requester_phone: z.string().trim().min(7, "Укажите номер для связи").max(32, "Проверьте номер телефона")
+    .regex(/^\+?[\d\s().-]+$/, "Введите номер телефона в допустимом формате"),
   hospital: z.string().trim().min(2).max(120)
     .refine(v => !hasPrivateInfo(v), "Уберите телефоны, ссылки и контакты из названия больницы"),
   blood_group: z.enum(BLOOD_GROUPS),
