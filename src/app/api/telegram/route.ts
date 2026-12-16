@@ -66,7 +66,7 @@ async function finishRegistration(chatId: number, userId: number, data: Record<s
   if (result.error) throw result.error;
   await clearSession(userId);
   await sendTelegramMessage(chatId, "Регистрация завершена. Вы согласились получать уведомления о совпадающих запросах. Группа крови пока не подтверждена, поэтому уведомления начнут приходить только после проверки сотрудником участвующей клиники.", { remove_keyboard: true });
-  await sendTelegramMessage(chatId, "Когда будете в участвующей клинике, запросите одноразовый код и покажите его сотруднику после проверки группы крови и резуса.", callbackKeyboard([[{ text: "Получить код для клиники", callback_data: "donor:code" }]]));
+  await sendTelegramMessage(chatId, "Когда будете в участвующей клинике, запросите одноразовый код и покажите его сотруднику после проверки группы крови и резуса.", callbackKeyboard([[{ text: "Получить код для клиники", callback_data: "donor:code" }], [{ text: "Проверить статус профиля", callback_data: "donor:status" }], [{ text: "Настройки уведомлений", callback_data: "donor:notifications" }]]));
 }
 
 async function issueClinicCode(chatId: number, userId: number) {
