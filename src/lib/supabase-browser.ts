@@ -10,7 +10,9 @@ export function supabaseBrowser() {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
+      // /auth/callback exchanges the PKCE code explicitly. Keep automatic URL
+      // detection off so the one-time code is never exchanged twice.
+      detectSessionInUrl: false,
       flowType: "pkce",
     },
   });
