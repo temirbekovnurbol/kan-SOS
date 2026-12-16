@@ -23,7 +23,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
       <div className="filter-actions form-wide"><button className="btn" type="submit">{lang === "ky" ? "Көрсөтүү" : "Применить фильтры"}</button>{hasFilters && <Link className="btn btn-secondary" href="/requests">{lang === "ky" ? "Тазалоо" : "Сбросить"}</Link>}</div>
     </form>
     <section className="section" aria-live="polite">
-      {rows.length ? <><p className="muted">{lang === "ky" ? `Табылды: ${rows.length}` : `Запросов: ${rows.length}`}</p><div className="request-list">{rows.map(x => <RequestCard key={x.id} item={x}/>)}</div></> : <div className="empty-state"><h2>{hasFilters ? (lang === "ky" ? "Бул шарттарга ылайык өтүнүч жок" : "По этим условиям запросов нет") : t.empty}</h2><p>{lang === "ky" ? "Фильтрлерди өзгөртүңүз же кийинчерээк кайра караңыз." : "Измените фильтры или вернитесь позже."}</p>{hasFilters && <Link className="btn btn-secondary" href="/requests">{lang === "ky" ? "Бардык өтүнүчтөр" : "Показать все запросы"}</Link>}</div>}
+      {rows.length ? <><p className="muted">{lang === "ky" ? `Табылды: ${rows.length}` : `Запросов: ${rows.length}`}</p><div className="request-list">{rows.map(x => <RequestCard key={x.id} item={x} lang={lang}/>)}</div></> : <div className="empty-state"><h2>{hasFilters ? (lang === "ky" ? "Бул шарттарга ылайык өтүнүч жок" : "По этим условиям запросов нет") : t.empty}</h2><p>{lang === "ky" ? "Фильтрлерди өзгөртүңүз же кийинчерээк кайра караңыз." : "Измените фильтры или вернитесь позже."}</p>{hasFilters && <Link className="btn btn-secondary" href="/requests">{lang === "ky" ? "Бардык өтүнүчтөр" : "Показать все запросы"}</Link>}</div>}
     </section>
   </div>;
 }
