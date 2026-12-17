@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Preferences } from "@/app/preferences";
 import { UiIcon } from "@/components/ui-icon";
+import { supabaseBrowser } from "@/lib/supabase-browser";
 
 interface Labels {
   home: string;
@@ -16,7 +17,30 @@ interface Labels {
 export function SiteHeader({ lang, labels }: { lang: string; labels: Labels }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const menuLabel = lang === "ky" ? (menuOpen ? "Менюну жабуу" : "Менюну ачуу") : (menuOpen ? "Закрыть меню" : "Открыть меню");
+
+  useEffect(() => {
+    let active = true;
+    try {
+      const auth = supabaseBrowser().auth;
+      const { data: { subscription } } = auth.onAuthStateChange((_event, session) => {
+        if (active) setIsAuthenticated(Boolean(session));
+      });
+      void auth.getSession().then(({ data }) => {
+        if (active) setIsAuthenticated(Boolean(data.session));
+      }).catch(() => {
+        if (active) setIsAuthenticated(false);
+      });
+      return () => {
+        active = false;
+        subscription.unsubscribe();
+      };
+    } catch {
+      setIsAuthenticated(false);
+      return () => { active = false; };
+    }
+  }, [pathname]);
 
   return <header className="site-header">
     <nav className="wrap header-nav" aria-label={lang === "ky" ? "Негизги меню" : "Главное меню"}>
@@ -37,7 +61,7 @@ export function SiteHeader({ lang, labels }: { lang: string; labels: Labels }) {
         </Link>
         <Link href="/requests" aria-current={pathname === "/requests" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.requests}</Link>
         <Link href="/about" aria-current={pathname === "/about" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels.about}</Link>
-        <Link href="/login" onClick={() => setMenuOpen(false)}>{lang === "ky" ? "Кирүү" : "Войти"}</Link>
+        <Link href={isAuthenticated ? "/profile" : "/login"} aria-current={isAuthenticated && pathname === "/profile" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{isAuthenticated ? (lang === "ky" ? "Профиль" : "Профиль") : lang === "ky" ? "Кирүү" : "Войти"}</Link>
         <Link className="nav-cta" href="/requests/new" onClick={() => setMenuOpen(false)}>{labels.create}</Link>
       </div>
 
