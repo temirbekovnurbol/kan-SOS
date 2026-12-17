@@ -38,7 +38,7 @@ async function main() {
   const now = new Date();
   const accounts: Array<{ id: string; email: string; phone: string }> = [];
 
-  for (let index = 1; index <= 45; index++) {
+  for (let index = 1; index <= 18; index++) {
     const number = String(index).padStart(2, "0");
     const email = `${DEMO_EMAIL_PREFIX}${number}@example.com`;
     const displayName = `Демо донор ${number}`;
@@ -86,11 +86,11 @@ async function main() {
   if (clearBatchError) throw clearBatchError;
 
   const statuses = [
-    ...Array(8).fill("pending_verification"),
-    ...Array(10).fill("pending_clinic_confirmation"),
-    ...Array(10).fill("pending_moderation"),
-    ...Array(13).fill("active"),
-    ...Array(4).fill("closed"),
+    ...Array(3).fill("pending_verification"),
+    ...Array(4).fill("pending_clinic_confirmation"),
+    ...Array(4).fill("pending_moderation"),
+    ...Array(6).fill("active"),
+    ...Array(1).fill("closed"),
   ];
   const requests = statuses.map((status: string, index: number) => {
     const contactChecked = ["pending_clinic_confirmation", "pending_moderation", "active", "closed"].includes(status);
@@ -124,8 +124,7 @@ async function main() {
 
   console.log(JSON.stringify({
     demoDonors: demoDonors.length,
-    demoAccounts: accounts.map(({ email, phone }) => ({ email, phone })),
-    sharedPassword: PASSWORD,
+    demoAccounts: accounts.length,
     demoRequests: requests.length,
     demoRequestPhones: requests.filter(request => Boolean(request.requester_phone)).length,
     note: "All requests are is_demo=true and cannot be published or matched to real donors.",

@@ -36,6 +36,25 @@ export async function getRequests(options: { city?: string; group?: string; rh?:
   } catch { return [] }
 }
 
+/** Explicit preview feed. Demo requests are never mixed into public/live requests. */
+export async function getDemoRequests(options: { city?: string; group?: string; rh?: string; limit?: number; order?: string } = {}) {
+  await expireStaleRequests();
+  try {
+    let q = db().from("requests")
+      .select("id,blood_group,rh,city,hospital,doses,needed_until,status,created_at,is_demo")
+      .eq("is_demo", true)
+      .in("status", ["pending_verification", "pending_clinic_confirmation", "pending_moderation", "active", "closed", "expired"])
+      .order(options.order === "urgent" ? "needed_until" : "created_at", { ascending: options.order === "urgent" })
+      .limit(options.limit ?? 18);
+    if (options.city) q = q.eq("city", options.city);
+    if (options.group) q = q.eq("blood_group", options.group);
+    if (options.rh) q = q.eq("rh", options.rh);
+    const { data, error } = await q;
+    if (error) return [];
+    return (data ?? []) as RequestItem[];
+  } catch { return []; }
+}
+
 export async function getRequest(id: string) {
   await expireStaleRequests();
   try {

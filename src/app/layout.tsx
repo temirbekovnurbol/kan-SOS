@@ -24,6 +24,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <main>{children}</main>
     <footer className="footer">
       <div className="wrap footer-inner">
+        <div className="footer-about">
+          <strong>Кан-SOS</strong>
+          <p>{lang === "ky"
+            ? "Кыргызстанда кан донорлоруна муктаж адамдар менен жардам берүүгө даяр донорлорду байланыштырган платформа. Сервис медициналык жардамды алмаштырбайт; донорлук боюнча чечимди медициналык адис кабыл алат."
+            : "Платформа помогает людям, которым нужна донорская кровь, найти потенциальных доноров в Кыргызстане и связаться напрямую. Кан-SOS не заменяет медицинскую помощь; решение о донорстве принимает медицинский специалист."}</p>
+        </div>
         <nav className="footer-links" aria-label={lang === "ky" ? "Кошумча маалымат" : "Дополнительная информация"}>
           <Link href="/privacy">{t.privacy}</Link>
           <Link href="/about">{t.navAbout}</Link>
