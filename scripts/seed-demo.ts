@@ -38,7 +38,7 @@ async function main() {
   const now = new Date();
   const accounts: Array<{ id: string; email: string; phone: string }> = [];
 
-  for (let index = 1; index <= 20; index++) {
+  for (let index = 1; index <= 45; index++) {
     const number = String(index).padStart(2, "0");
     const email = `${DEMO_EMAIL_PREFIX}${number}@example.com`;
     const displayName = `Демо донор ${number}`;
@@ -60,7 +60,8 @@ async function main() {
     }
     if (!user) throw new Error(`Could not create demo account ${number}.`);
 
-    const phone = `+996 999 000 ${String(index).padStart(3, "0")}`;
+    // Reserved-looking dummy numbers; demo rows are excluded from public matching.
+    const phone = `+996 000 000 ${String(index).padStart(3, "0")}`;
     const { error: profileError } = await db.from("user_profiles").upsert({
       user_id: user.id,
       role: "donor",
@@ -85,10 +86,10 @@ async function main() {
   if (clearBatchError) throw clearBatchError;
 
   const statuses = [
-    ...Array(10).fill("pending_verification"),
-    ...Array(12).fill("pending_clinic_confirmation"),
+    ...Array(8).fill("pending_verification"),
+    ...Array(10).fill("pending_clinic_confirmation"),
     ...Array(10).fill("pending_moderation"),
-    ...Array(4).fill("active"),
+    ...Array(13).fill("active"),
     ...Array(4).fill("closed"),
   ];
   const requests = statuses.map((status: string, index: number) => {
@@ -99,14 +100,14 @@ async function main() {
     return {
       requester_user_id: accounts[index % accounts.length].id,
       requester_type: "representative",
-      requester_phone: accounts[index % accounts.length].phone,
+      requester_phone: accounts[index].phone,
       blood_group: GROUPS[index % GROUPS.length],
       rh: index % 2 ? "+" : "-",
       city: CITIES[(index * 3) % CITIES.length],
-      hospital: `${DEMO_REQUEST_MARK} ГКБ №${(index % 4) + 1}`,
+      hospital: `ГКБ №${(index % 4) + 1}`,
       doses: (index % 3) + 1,
-      comment: `${DEMO_REQUEST_MARK} Короткая тестовая запись №${String(index + 1).padStart(2, "0")}. Не для связи.`,
-      needed_until: new Date(now.getTime() + (closed ? -24 : 5 + (index % 10)) * 60 * 60 * 1000).toISOString(),
+      comment: `${DEMO_REQUEST_MARK} Тестовая заявка №${String(index + 1).padStart(2, "0")}. Номер вымышленный.`,
+      needed_until: new Date(now.getTime() + (closed ? -24 : (3 + (index % 5)) * 24) * 60 * 60 * 1000).toISOString(),
       status,
       verified_at: contactChecked ? now.toISOString() : null,
       clinic_id: clinicChecked || status === "pending_clinic_confirmation" ? clinic.id : null,
@@ -126,6 +127,7 @@ async function main() {
     demoAccounts: accounts.map(({ email, phone }) => ({ email, phone })),
     sharedPassword: PASSWORD,
     demoRequests: requests.length,
+    demoRequestPhones: requests.filter(request => Boolean(request.requester_phone)).length,
     note: "All requests are is_demo=true and cannot be published or matched to real donors.",
   }, null, 2));
 }
