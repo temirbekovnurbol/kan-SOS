@@ -49,14 +49,16 @@ export function AdminClinics() {
 
   async function createClinic(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (await post({ action: "create_clinic", name: form.get("name"), city: form.get("city") })) event.currentTarget.reset();
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    if (await post({ action: "create_clinic", name: form.get("name"), city: form.get("city") })) element.reset();
   }
 
   async function addStaff(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (await post({ action: "add_staff", clinic_id: form.get("clinic_id"), telegram_id: form.get("telegram_id"), can_confirm_requests: form.get("can_confirm_requests") === "on" })) event.currentTarget.reset();
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    if (await post({ action: "add_staff", clinic_id: form.get("clinic_id"), telegram_id: form.get("telegram_id"), can_confirm_requests: form.get("can_confirm_requests") === "on" })) element.reset();
   }
 
   return <section className="grid section">

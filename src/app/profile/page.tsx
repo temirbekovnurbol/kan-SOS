@@ -56,13 +56,15 @@ export default function ProfilePage() {
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // React clears currentTarget after the synchronous event handler finishes.
+    // Read the form data before the first await so OAuth users can save too.
+    const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const { data } = await supabaseBrowser().auth.getSession();
       if (!data.session) throw new Error("Войдите в аккаунт заново.");
-      const form = new FormData(event.currentTarget);
       const payload = {
         display_name: String(form.get("display_name") || ""),
         phone: String(form.get("phone") || ""),
