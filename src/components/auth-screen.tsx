@@ -52,26 +52,21 @@ export function AuthScreen() {
     setError("");
     setNotice("");
     try {
-      const auth = supabaseBrowser().auth;
       if (mode === "signup") {
         if (password !== passwordConfirm) throw new Error("Пароли не совпадают.");
-        const { data, error } = await auth.signUp({
-          email: email.trim(),
-          password,
-          options: { emailRedirectTo: `${location.origin}/auth/callback` },
-        });
-        if (error) throw error;
-        if (data.session) {
-          router.replace("/profile?welcome=1");
-          return;
-        }
+      }
+      const response = await fetch("/api/auth/email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: mode, email: email.trim(), password }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Не удалось выполнить вход.");
+      if (mode === "signup" && result.confirmationRequired) {
         setNotice("Аккаунт создан. Откройте письмо и подтвердите email, чтобы войти.");
-      } else {
-        const { error } = await auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
-        router.replace("/profile");
         return;
       }
+      router.replace(mode === "signup" ? "/profile?welcome=1" : "/profile");
     } catch (reason) {
       setError(messageFor(reason));
     } finally {
