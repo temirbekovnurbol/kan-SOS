@@ -15,9 +15,8 @@ function StepIcon({ type }: { type: "edit" | "check" | "people" }) {
   return <UiIcon name="pencil" size={25}/>;
 }
 
-function StatIcon({ type }: { type: "drop" | "check" | "people" | "clock" }) {
-  // The CSS class keeps the legacy "people" name; the icon set calls it "users".
-  return <UiIcon name={type === "people" ? "users" : type} size={34}/>;
+function StatIcon({ type }: { type: "drop" | "check" | "clock" }) {
+  return <UiIcon name={type} size={34}/>;
 }
 
 function EmptyRequestsIcon() {
@@ -35,13 +34,11 @@ export default async function Home() {
     ? [
       { label: "Активдүү өтүнүчтөр", value: stats?.active ?? "—", icon: "drop" as const },
       { label: "Кан табылган өтүнүчтөр", value: stats?.found ?? "—", icon: "check" as const },
-      { label: "Ырасталган донорлор", value: stats?.donors ?? "—", icon: "people" as const },
       { label: "Орточо жабылуу убактысы", value: stats?.avg_hours == null ? "—" : `${stats.avg_hours} саат`, icon: "clock" as const },
     ]
     : [
       { label: "Активные запросы", value: stats?.active ?? "—", icon: "drop" as const },
       { label: "Кровь найдена", value: stats?.found ?? "—", icon: "check" as const },
-      { label: "Подтверждённые доноры", value: stats?.donors ?? "—", icon: "people" as const },
       { label: "Среднее время закрытия", value: stats?.avg_hours == null ? "—" : `${stats.avg_hours} ч`, icon: "clock" as const },
     ];
   const official = officialUrl();

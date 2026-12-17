@@ -49,8 +49,8 @@ export async function getRequest(id: string) {
 
 export async function getStats() {
   try {
-    const { data, error } = await db().from("public_stats").select("found,active,donors,avg_hours").single();
+    const { data, error } = await db().from("public_stats").select("found,active,avg_hours").single();
     if (error) return null;
-    return data as { found: number; active: number; donors: number; avg_hours: number | null };
+    return data as { found: number; active: number; avg_hours: number | null };
   } catch { return null }
 }
