@@ -151,16 +151,6 @@ h3 { font-size: 1.25rem; line-height: 1.4; letter-spacing: -.015em; font-weight:
 .blood-type { display: grid; min-height: 76px; min-width: 82px; place-items: center; padding: 8px 12px; border-radius: 15px; background: var(--brand-soft); color: var(--brand-dark); font-size: 1.22rem; font-weight: 780; letter-spacing: -.04em; white-space: nowrap; }
 .request-card h3 { margin: 0 0 5px; }
 .request-card p { margin: 0; }
-.demo-requests-section { border-top: 2px dashed var(--border); padding-top: 28px; }
-.demo-requests-notice { border: 1px solid #f2c6cc; border-left: 4px solid var(--brand); border-radius: var(--radius-card); background: #fff7f8; padding: 18px 20px; margin-bottom: 16px; }
-.demo-requests-notice h2 { margin: 10px 0 6px; }
-.demo-requests-notice p { margin: 0; }
-.demo-request-card { border-color: #f2c6cc; background: #fffdfd; }
-.demo-request-badge { width: fit-content; background: #fff0f1; color: #a20d25; border-color: #efb8c0; }
-.demo-phone { margin-top: 6px !important; overflow-wrap: anywhere; }
-.demo-status { width: fit-content; white-space: normal; text-align: center; }
-.demo-request-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
-.demo-action-message { flex-basis: 100%; margin: 0; color: var(--secondary); font-size: .9rem; }
 .request-meta { color: var(--muted); font-size: .88rem; }
 .request-urgency { margin-top: 9px; }
 .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

@@ -1,10 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const CITIES = ["Бишкек", "Ош", "Джалал-Абад", "Каракол", "Нарын", "Талас", "Баткен", "Токмок", "Балыкчы", "Другой"];
 const GROUPS = ["O", "A", "B", "AB"];
 const PASSWORD = "KanSOS-Demo-26!";
-const DEMO_REQUEST_MARK = "[ДЕМО Кан-SOS]";
 const DEMO_EMAIL_PREFIX = "kan.sos.demo.donor.";
 
 async function main() {
@@ -79,55 +77,10 @@ async function main() {
     accounts.push({ id: user.id, email, phone });
   }
 
-  // Re-running this script replaces only this batch; every row remains hidden
-  // from public lists, response matching, and real-donor notifications.
-  const { error: clearBatchError } = await db.from("requests").delete()
-    .eq("is_demo", true).like("comment", `${DEMO_REQUEST_MARK}%`);
-  if (clearBatchError) throw clearBatchError;
-
-  const statuses = [
-    ...Array(3).fill("pending_verification"),
-    ...Array(4).fill("pending_clinic_confirmation"),
-    ...Array(4).fill("pending_moderation"),
-    ...Array(6).fill("active"),
-    ...Array(1).fill("closed"),
-  ];
-  const requests = statuses.map((status: string, index: number) => {
-    const contactChecked = ["pending_clinic_confirmation", "pending_moderation", "active", "closed"].includes(status);
-    const clinicChecked = ["pending_moderation", "active", "closed"].includes(status);
-    const closed = status === "closed";
-    const past = new Date(now.getTime() - (index + 2) * 60 * 60 * 1000).toISOString();
-    return {
-      requester_user_id: accounts[index % accounts.length].id,
-      requester_type: "representative",
-      requester_phone: accounts[index].phone,
-      blood_group: GROUPS[index % GROUPS.length],
-      rh: index % 2 ? "+" : "-",
-      city: CITIES[(index * 3) % CITIES.length],
-      hospital: `ГКБ №${(index % 4) + 1}`,
-      doses: (index % 3) + 1,
-      comment: `${DEMO_REQUEST_MARK} Тестовая заявка №${String(index + 1).padStart(2, "0")}. Номер вымышленный.`,
-      needed_until: new Date(now.getTime() + (closed ? -24 : (3 + (index % 5)) * 24) * 60 * 60 * 1000).toISOString(),
-      status,
-      verified_at: contactChecked ? now.toISOString() : null,
-      clinic_id: clinicChecked || status === "pending_clinic_confirmation" ? clinic.id : null,
-      clinic_confirmed_at: clinicChecked ? now.toISOString() : null,
-      closed_at: closed ? past : null,
-      closed_reason: closed ? (index % 2 ? "found" : "not_needed") : null,
-      manage_token: randomBytes(32).toString("base64url"),
-      responses_count: closed ? index % 3 : 0,
-      is_demo: true,
-    };
-  });
-  const { error: requestsError } = await db.from("requests").insert(requests);
-  if (requestsError) throw requestsError;
-
   console.log(JSON.stringify({
     demoDonors: demoDonors.length,
     demoAccounts: accounts.length,
-    demoRequests: requests.length,
-    demoRequestPhones: requests.filter(request => Boolean(request.requester_phone)).length,
-    note: "All requests are is_demo=true and cannot be published or matched to real donors.",
+    note: "No demo request records are created. Requests are created through the site form.",
   }, null, 2));
 }
 
