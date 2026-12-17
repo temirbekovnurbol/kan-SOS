@@ -17,9 +17,10 @@ export function AdminLogin() {
     try {
       const secret = String(new FormData(event.currentTarget).get("secret"));
       const response = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ secret }) });
-      if (!response.ok) throw new Error();
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof result?.error === "string" ? result.error : "Не удалось войти. Проверьте настройки модератора.");
       location.reload();
-    } catch { setError("Не удалось войти. Проверьте доступ и попробуйте ещё раз."); }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Не удалось выполнить вход."); }
     finally { setBusy(false); }
   }
   return <form className="grid" onSubmit={submit}>
