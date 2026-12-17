@@ -37,12 +37,6 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Проверьте заполнение формы" }, { status: 400 });
   try {
     const s = db();
-    const { data: clinic, error: clinicError } = await s.from("clinics")
-      .select("id,city").eq("id", parsed.data.clinic_id).eq("city", parsed.data.city)
-      .eq("is_active", true).eq("is_demo", false).maybeSingle();
-    if (clinicError) throw clinicError;
-    if (!clinic) return NextResponse.json({ error: "Выберите участвующую клинику в указанном городе" }, { status: 400 });
-
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const key = createHash("sha256").update(`${process.env.PHONE_HASH_SALT || "local"}:${ip}`).digest("hex");
     const now = Date.now();
@@ -59,10 +53,11 @@ export async function POST(req: NextRequest) {
     const { error } = await s.from("requests").insert({
       ...parsed.data, requester_type: "representative", requester_user_id:user.id,
       verified_at:user.email_confirmed_at,
-      status: "pending_clinic_confirmation", manage_token: randomBytes(32).toString("base64url"), is_demo: false,
+      clinic_id: null, clinic_confirmed_at: null,
+      status: "pending_moderation", manage_token: randomBytes(32).toString("base64url"), is_demo: false,
     });
     if (error) throw error;
-    return NextResponse.json({ ok:true, status:"pending_clinic_confirmation" }, { status: 201 });
+    return NextResponse.json({ ok:true, status:"pending_moderation" }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Не удалось сохранить запрос. Проверьте подключение к базе." }, { status: 503 });
   }

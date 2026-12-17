@@ -79,13 +79,15 @@ export async function POST(req: NextRequest) {
     let nextStatus: string, patch: Record<string, unknown> = {};
     if (action === "publish") {
       if (current.is_demo) return NextResponse.json({ error: "Демо-запрос нельзя публиковать" }, { status: 409 });
-      if (current.status !== "pending_moderation" || !current.clinic_id || !current.clinic_confirmed_at || !current.verified_at) {
-        return NextResponse.json({ error: "Запрос должен пройти подтверждение контакта и клиники" }, { status: 409 });
+      if (current.status !== "pending_moderation" || !current.verified_at || (current.clinic_id && !current.clinic_confirmed_at)) {
+        return NextResponse.json({ error: "Запрос должен пройти проверку контакта и модерацию" }, { status: 409 });
       }
       if (Date.parse(current.needed_until) <= Date.now()) return NextResponse.json({ error: "Срок этого запроса уже истёк" }, { status: 409 });
-      const { data: clinic, error: clinicError } = await client.from("clinics").select("id").eq("id", current.clinic_id).eq("is_active", true).eq("is_demo", false).maybeSingle();
-      if (clinicError) throw clinicError;
-      if (!clinic) return NextResponse.json({ error: "Подтверждающая клиника отключена или помечена как демо" }, { status: 409 });
+      if (current.clinic_id) {
+        const { data: clinic, error: clinicError } = await client.from("clinics").select("id").eq("id", current.clinic_id).eq("is_active", true).eq("is_demo", false).maybeSingle();
+        if (clinicError) throw clinicError;
+        if (!clinic) return NextResponse.json({ error: "Подтверждающая клиника отключена или помечена как демо" }, { status: 409 });
+      }
       nextStatus = "active";
     } else if (action === "hide") {
       if (Date.parse(current.needed_until) <= Date.now()) return NextResponse.json({ error: "Срок запроса истёк, скрытие недоступно" }, { status: 409 });
@@ -97,8 +99,8 @@ export async function POST(req: NextRequest) {
     } else {
       if (current.status !== "hidden") return NextResponse.json({ error: "Восстановить можно только скрытый запрос" }, { status: 409 });
       if (Date.parse(current.needed_until) <= Date.now()) return NextResponse.json({ error: "Срок запроса истёк, восстановление недоступно" }, { status: 409 });
-      nextStatus = current.clinic_id && current.clinic_confirmed_at ? "pending_moderation" : current.clinic_id && current.verified_at ? "pending_clinic_confirmation" : "pending_verification";
-      if (nextStatus === "pending_moderation") {
+      nextStatus = current.clinic_id && current.clinic_confirmed_at ? "pending_moderation" : current.clinic_id && current.verified_at ? "pending_clinic_confirmation" : current.verified_at ? "pending_moderation" : "pending_verification";
+      if (nextStatus === "pending_moderation" && current.clinic_id) {
         const { data: clinic, error: clinicError } = await client.from("clinics").select("id").eq("id", current.clinic_id).eq("is_active", true).eq("is_demo", false).maybeSingle();
         if (clinicError) throw clinicError;
         if (!clinic) return NextResponse.json({ error: "Подтверждающая клиника отключена или помечена как демо" }, { status: 409 });

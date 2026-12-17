@@ -4,7 +4,7 @@ const hasPrivateInfo = (value: string) =>
   /https?:\/\/|www\.|\b[\w.+-]+@[\w-]+\.[\w.-]+\b|@[A-Za-z0-9_]{4,}|\b\d[\d\s()+-]{7,}\d\b/i.test(value);
 
 export const requestSchema = z.object({
-  clinic_id: z.string().uuid("Выберите участвующую клинику"),
+  clinic_id: z.string().uuid().optional(),
   city: z.enum(CITIES),
   requester_phone: z.string().trim().min(7, "Укажите номер для связи").max(32, "Проверьте номер телефона")
     .regex(/^\+?[\d\s().-]+$/, "Введите номер телефона в допустимом формате"),
